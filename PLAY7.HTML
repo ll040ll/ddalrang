@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>플레이 7 (Play 7)</title>
+    <style>
+        /* CSS Reset & Variables */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-main: #121A2E;         /* 메인 네이비 배경 */
+            --bg-sub: #1A2640;          /* 콘텐츠 박스용 연한 네이비 */
+            --accent-pink: #FF2A85;     /* 네온 핑크 */
+            --accent-green: #39FF14;    /* 네온 그린 */
+            --text-white: #F8F9FA;
+            --text-muted: #A0A5B5;
+            --neon-glow-pink: 0 0 10px #FF2A85, 0 0 20px #FF2A85;
+            --neon-glow-green: 0 0 10px #39FF14, 0 0 20px #39FF14;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-white);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* 전체 화면 뒤에 깔리는 카드/칩 그래픽 배경 레이어 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+            background-image: 
+                linear-gradient(rgba(26, 38, 64, 0.2) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(26, 38, 64, 0.2) 1px, transparent 1px),
+                radial-gradient(circle at 20% 30%, rgba(255, 42, 133, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(57, 255, 20, 0.05) 0%, transparent 50%);
+            background-size: 50px 50px, 50px 50px, 100% 100%, 100% 100%;
+        }
+
+        /* 배경에 은은하게 떠다니는 장식용 카드와 칩 오브젝트 레이어 */
+        .bg-decorations {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none; 
+            opacity: 0.12; 
+        }
+
+        .bg-obj {
+            position: absolute;
+            font-size: 4.5rem;
+            filter: blur(1px);
+        }
+
+        .obj-card1 { top: 15%; left: 5%; transform: rotate(-15deg); font-size: 5.5rem; }
+        .obj-card2 { top: 65%; right: 4%; transform: rotate(25deg); font-size: 6rem; }
+        .obj-chip1 { top: 40%; right: 8%; transform: rotate(10deg); font-size: 4rem; text-shadow: var(--neon-glow-pink); }
+        .obj-chip2 { top: 80%; left: 7%; transform: rotate(-20deg); font-size: 4.5rem; text-shadow: var(--neon-glow-green); }
+        .obj-dice  { top: 25%; right: 15%; transform: rotate(35deg); font-size: 3.5rem; }
+
+        /* Header & Navigation */
+        header {
+            background-color: rgba(18, 26, 46, 0.95);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--accent-pink);
+            box-shadow: var(--neon-glow-pink);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 2.5rem;
+        }
+
+        .brand-name {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            cursor: pointer;
+        }
+
+        .brand-name span {
+            color: var(--accent-green);
+            text-shadow: var(--neon-glow-green);
+        }
+
+        .game-menu {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+        }
+
+        .game-menu a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            padding: 0.3rem 0.7rem;
+            border-radius: 4px;
+        }
+
+        .game-menu a:hover {
+            color: var(--accent-pink);
+            text-shadow: var(--neon-glow-pink);
+            background: rgba(255, 42, 133, 0.1);
+        }
+
+        .auth-buttons {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn-login {
+            color: var(--text-white);
+            background: transparent;
+            border: 1px solid rgba(248, 249, 250, 0.3);
+            padding: 0.4rem 1.2rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-login:hover {
+            border-color: var(--text-white);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-signup {
+            color: #121A2E;
+            background-color: var(--accent-green);
+            border: none;
+            padding: 0.4rem 1.2rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn-signup:hover {
+            box-shadow: var(--neon-glow-green);
+            transform: translateY(-1px);
+        }
+
+        /* Banner Slider */
+        .banner-container {
+            width: 100%;
+            height: 180px;
+            background-color: rgba(11, 16, 29, 0.85);
+            position: relative;
+            overflow: hidden;
+            border-bottom: 1px solid rgba(57, 255, 20, 0.2);
+            backdrop-filter: blur(5px);
+        }
+
+        .banner-wrapper {
+            display: flex;
+            width: 400%;
+            height: 100%;
+            transition: transform 0.7s ease-in-out;
+        }
+
+        .banner-slide {
+            width: 25%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 2rem;
+            position: relative;
+        }
+
+        .slide1 { background: linear-gradient(45deg, rgba(18, 26, 46, 0.95), rgba(37, 18, 62, 0.95)); border-left: 4px solid var(--accent-pink); }
+        .slide2 { background: linear-gradient(45deg, rgba(18, 26, 46, 0.95), rgba(13, 43, 32, 0.95)); border-left: 4px solid var(--accent-green); }
+        .slide3 { background: linear-gradient(45deg, rgba(18, 26, 46, 0.95), rgba(31, 31, 31, 0.95)); border-left: 4px solid var(--text-white); }
+        .slide4 { background: linear-gradient(45deg, rgba(18, 26, 46, 0.95), rgba(54, 41, 25, 0.95)); border-left: 4px solid var(--accent-pink); }
+
+        .banner-badge {
+            font-size: 0.75rem;
+            background: var(--accent-pink);
+            padding: 0.2rem 0.6rem;
+            border-radius: 3px;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+        .slide2 .banner-badge { background: var(--accent-green); color: #000; }
+
+        .banner-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-white);
+            margin-bottom: 0.3rem;
+        }
+
+        .banner-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 5rem 2rem 3rem 2rem;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero-title {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-title span {
+            color: var(--accent-pink);
+            text-shadow: var(--neon-glow-pink);
+        }
+
+        .hero-description {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            max-width: 750px;
+            margin: 0 auto 2.5rem auto;
+            word-break: keep-all;
+        }
+
+        .cta-btn {
+            background-color: var(--accent-green);
+            color: #0b101d;
+            font-size: 1.15rem;
+            font-weight: 700;
+            padding: 0.9rem 3rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: var(--neon-glow-green);
+            transition: all 0.3s ease;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px #39FF14, 0 0 40px #39FF14;
+        }
+
+        /* Interactive Roulette Section */
+        .roulette-section {
+            padding: 5rem 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(26, 38, 64, 0.75);
+            border-top: 1px solid rgba(255, 42, 133, 0.2);
+            border-bottom: 1px solid rgba(255, 42, 133, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .roulette-title {
+            font-size: 1.6rem;
+            margin-bottom: 1rem;
+            color: var(--text-white);
+            text-align: center;
+        }
+
+        .roulette-title span {
+            color: var(--accent-green);
+            text-shadow: var(--neon-glow-green);
+        }
+
+        .roulette-subtitle {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 2.5rem;
+        }
+
+        .roulette-container {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin-bottom: 2rem;
+        }
+
+        /* [구조 개편] 총 12칸 (당첨 4칸 / 꽝 8칸) 원형 격차 그래픽 조정 (각 칸당 정확히 30도) */
+        .roulette-wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                #111625 0deg 30deg,       /* 꽝 1 */
+                #FF2A85 30deg 60deg,     /* 당첨 1 (핑크) */
+                #0b101d 60deg 90deg,      /* 꽝 2 */
+                #111625 90deg 120deg,     /* 꽝 3 */
+                #39FF14 120deg 150deg,    /* 당첨 2 (그린) */
+                #0b101d 150deg 180deg,    /* 꽝 4 */
+                #111625 180deg 210deg,    /* 꽝 5 */
+                #FF2A85 210deg 240deg,    /* 당첨 3 (핑크) */
+                #0b101d 240deg 270deg,    /* 꽝 6 */
+                #111625 270deg 300deg,    /* 꽝 7 */
+                #39FF14 300deg 330deg,    /* 당첨 4 (그린) */
+                #0b101d 330deg 360deg     /* 꽝 8 */
+            );
+            border: 12px solid #0b101d;
+            box-shadow: 0 0 30px rgba(0,0,0,0.9), inset 0 0 20px rgba(0,0,0,0.6);
+            transform: rotate(0deg);
+            position: relative;
+        }
+
+        /* 12칸용 원형 타이포그래피 정렬 */
+        .wheel-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-weight: 800;
+            font-size: 0.8rem;
+            transform-origin: center center;
+            padding-top: 20px; 
+            color: rgba(248, 249, 250, 0.4);
+        }
+
+        /* 각도 배치 보정 (30도 간격의 정중앙 배치 = (인덱스 * 30) + 15도) */
+        .wheel-text.lose-1 { transform: rotate(15deg); }
+        .wheel-text.win-p1  { transform: rotate(45deg);  color: #ffffff; text-shadow: 0 0 5px #000; font-size: 0.85rem; }
+        .wheel-text.lose-2 { transform: rotate(75deg); }
+        .wheel-text.lose-3 { transform: rotate(105deg); }
+        .wheel-text.win-g1  { transform: rotate(135deg); color: #000000; font-size: 0.85rem; }
+        .wheel-text.lose-4 { transform: rotate(165deg); }
+        .wheel-text.lose-5 { transform: rotate(195deg); }
+        .wheel-text.win-p2  { transform: rotate(225deg); color: #ffffff; text-shadow: 0 0 5px #000; font-size: 0.85rem; }
+        .wheel-text.lose-6 { transform: rotate(255deg); }
+        .wheel-text.lose-7 { transform: rotate(285deg); }
+        .wheel-text.win-g2  { transform: rotate(315deg); color: #000000; font-size: 0.85rem; }
+        .wheel-text.lose-8 { transform: rotate(345deg); }
+
+        .roulette-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 64px;
+            height: 64px;
+            background: radial-gradient(circle, #fff 20%, #cdcdcd 60%, #555 100%);
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #121A2E;
+            font-size: 0.85rem;
+            cursor: pointer;
+            user-select: none;
+            border: 2px solid #0b101d;
+            transition: transform 0.1s;
+            z-index: 15;
+        }
+
+        .roulette-center:active {
+            transform: translate(-50%, -50%) scale(0.92);
+        }
+
+        .roulette-pointer {
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 14px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 26px solid var(--accent-pink);
+            filter: drop-shadow(var(--neon-glow-pink));
+            z-index: 20;
+        }
+
+        .roulette-result-box {
+            min-height: 45px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--accent-green);
+            text-shadow: var(--neon-glow-green);
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        /* Gallery Section */
+        .gallery-section {
+            padding: 5rem 2rem 2rem 2rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .gallery-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 3rem;
+            letter-spacing: 0.5px;
+        }
+
+        .gallery-title span {
+            color: var(--accent-pink);
+            text-shadow: var(--neon-glow-pink);
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+        }
+
+        .gallery-item {
+            position: relative;
+            height: 240px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: all 0.4s ease;
+        }
+
+        .gallery-item .img-placeholder {
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            transition: transform 0.5s ease;
+        }
+
+        .item1 .img-placeholder { background-image: url('https://images.unsplash.com/photo-1511193311914-0346f16efe90?auto=format&fit=crop&w=600&q=80'); }
+        .item2 .img-placeholder { background-image: url('https://images.unsplash.com/photo-1596838132731-3301c3fd4317?auto=format&fit=crop&w=600&q=80'); }
+        .item3 .img-placeholder { background-image: url('https://images.unsplash.com/photo-1606167668584-78701c57f13d?auto=format&fit=crop&w=600&q=80'); }
+
+        .gallery-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 1.5rem;
+            background: linear-gradient(transparent, rgba(11, 16, 29, 0.95));
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .gallery-tag {
+            font-size: 0.7rem;
+            color: var(--accent-green);
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 0.2rem;
+        }
+
+        .gallery-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-white);
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-8px);
+            border-color: var(--accent-green);
+            box-shadow: 0 8px 25px rgba(57, 255, 20, 0.2);
+        }
+
+        .gallery-item:hover .img-placeholder {
+            transform: scale(1.1);
+        }
+
+        /* Features Section */
+        .features {
+            padding: 5rem 2rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+        }
+
+        .card {
+            background-color: rgba(26, 38, 64, 0.85);
+            border: 1px solid rgba(57, 255, 20, 0.1);
+            border-radius: 12px;
+            padding: 2rem;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-pink);
+            box-shadow: 0 5px 20px rgba(255, 42, 133, 0.2);
+        }
+
+        .card-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+        }
+
+        .card-text {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            word-break: keep-all;
+        }
+
+        /* Footer */
+        footer {
+            background-color: #0b101d;
+            padding: 3rem 2rem;
+            border-top: 2px solid var(--accent-green);
+            box-shadow: var(--neon-glow-green);
+            position: relative;
+            z-index: 10;
+        }
+
+        .footer-content {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+
+        .footer-left .footer-brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-left .footer-brand span {
+            color: var(--accent-pink);
+        }
+
+        .footer-left .copyright {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .footer-right {
+            text-align: right;
+            font-size: 0.9rem;
+        }
+
+        .office-location {
+            color: var(--text-white);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .office-location span {
+            color: var(--accent-green);
+        }
+
+        .footer-contact {
+            color: var(--text-muted);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .bg-decorations {
+                display: none;
+            }
+
+            header {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            .header-left {
+                flex-direction: column;
+                gap: 0.8rem;
+                width: 100%;
+            }
+
+            .game-menu {
+                justify-content: center;
+                width: 100%;
+                flex-wrap: wrap;
+                gap: 0.8rem;
+            }
+
+            .auth-buttons {
+                width: 100%;
+                justify-content: center;
+                border-top: 1px solid rgba(255,255,255,0.1);
+                padding-top: 0.8rem;
+            }
+
+            .hero-title {
+                font-size: 2rem;
+            }
+
+            .gallery-grid, .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+                align-items: center;
+            }
+
+            .footer-right {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-decorations">
+        <div class="bg-obj obj-card1">🃏</div>
+        <div class="bg-obj obj-chip1">🪙</div>
+        <div class="bg-obj obj-card2">🎴</div>
+        <div class="bg-obj obj-chip2">🪙</div>
+        <div class="bg-obj obj-dice">🎲</div>
+    </div>
+
+    <header>
+        <div class="header-left">
+            <h1 class="brand-name" id="logo">PLAY <span>7</span></h1>
+            <ul class="game-menu">
+                <li><a href="#gameLounge">블랙잭</a></li>
+                <li><a href="#rouletteZone">룰렛 미니게임</a></li>
+                <li><a href="#gameLounge">바카라</a></li>
+                <li><a href="#gameLounge">슬롯머신</a></li>
+            </ul>
+        </div>
+        <div class="auth-buttons">
+            <button class="btn-login" id="loginBtn">LOG IN</button>
+            <button class="btn-signup" id="signUpBtn">SIGN UP</button>
+        </div>
+    </header>
+
+    <div class="banner-container">
+        <div class="banner-wrapper" id="bannerWrapper">
+            <div class="banner-slide slide1">
+                <span class="banner-badge">NOTICE</span>
+                <h3 class="banner-title">플레이 7 그랜드 가상 오픈</h3>
+                <p class="banner-desc">오직 전략과 확률로 승부하는 건전한 마인드 게임 스페이스에 오신 것을 환영합니다.</p>
+            </div>
+            <div class="banner-slide slide2">
+                <span class="banner-badge">EVENT</span>
+                <h3 class="banner-title">첫 가상 매칭 웰컴 리워드 제공</h3>
+                <p class="banner-desc">회원가입 즉시 리스크 없이 포인트를 예측해볼 수 있는 체험형 칩을 충전해 드립니다.</p>
+            </div>
+            <div class="banner-slide slide3">
+                <span class="banner-badge">GUIDE</span>
+                <h3 class="banner-title">초보자를 위한 룰렛 수학적 확률 가이드</h3>
+                <p class="banner-desc">어려운 규칙은 가라! 직관적인 UI와 튜토리얼 시스템으로 초보자도 1분 만에 완벽 적응.</p>
+            </div>
+            <div class="banner-slide slide4">
+                <span class="banner-badge">CAMPAIGN</span>
+                <h3 class="banner-title">건전한 게임 문화 정착 캠페인</h3>
+                <p class="banner-desc">과도한 몰입은 금물, 플레이 7은 전 연령이 즐기는 올바른 마인드 스포츠 가치를 지향합니다.</p>
+            </div>
+        </div>
+    </div>
+
+    <section class="hero">
+        <h2 class="hero-title">확률을 읽는 지혜,<br>일상을 깨우는 <span>화려한 전율</span></h2>
+        <p class="hero-description">
+            단순한 운을 넘어선 정교한 수학적 설계와 감각적인 비주얼의 완벽한 조화.<br>
+            지금껏 경험하지 못한 최고의 엔터테인먼트가 스크린 위에서 펼쳐집니다.
+        </p>
+        <button class="cta-btn" id="ctaButton">참여하기</button>
+    </section>
+
+    <section class="roulette-section" id="rouletteZone">
+        <h3 class="roulette-title">🎯 중앙의 <span>SPIN 버튼을 클릭하여 확률을 테스트하세요!</span></h3>
+        <p class="roulette-subtitle">12개 칸 중 당첨은 단 4개! (당첨 4 : 꽝 8 정밀 비율 동기화 엔진)</p>
+        <div class="roulette-container">
+            <div class="roulette-pointer"></div>
+            <div class="roulette-wheel" id="rouletteWheel">
+                <div class="wheel-text lose-1">꽝</div>
+                <div class="wheel-text win-p1">당첨 💗</div>
+                <div class="wheel-text lose-2">꽝</div>
+                <div class="wheel-text lose-3">꽝</div>
+                <div class="wheel-text win-g1">당첨 🟢</div>
+                <div class="wheel-text lose-4">꽝</div>
+                <div class="wheel-text lose-5">꽝</div>
+                <div class="wheel-text win-p2">당첨 💗</div>
+                <div class="wheel-text lose-6">꽝</div>
+                <div class="wheel-text lose-7">꽝</div>
+                <div class="wheel-text win-g2">당첨 🟢</div>
+                <div class="wheel-text lose-8">꽝</div>
+            </div>
+            <div class="roulette-center" id="spinBtn">SPIN</div>
+        </div>
+        <div class="roulette-result-box" id="rouletteResult"></div>
+    </section>
+
+    <section class="gallery-section" id="gameLounge">
+        <h3 class="gallery-title">PREMIUM <span>GAME LOUNGE</span></h3>
+        <div class="gallery-grid">
+            <div class="gallery-item item1">
+                <div class="img-placeholder"></div>
+                <div class="gallery-overlay">
+                    <span class="gallery-tag">TABLE GAME</span>
+                    <h4 class="gallery-name">지적인 유희, 블랙잭 & 바카라</h4>
+                </div>
+            </div>
+            <div class="gallery-item item2">
+                <div class="img-placeholder"></div>
+                <div class="gallery-overlay">
+                    <span class="gallery-tag">LIVE SPIN</span>
+                    <h4 class="gallery-name">확률의 미학, 다이내믹 룰렛</h4>
+                </div>
+            </div>
+            <div class="gallery-item item3">
+                <div class="img-placeholder"></div>
+                <div class="gallery-overlay">
+                    <span class="gallery-tag">VIP LOUNGE</span>
+                    <h4 class="gallery-name">최고의 클래스, 라이브 딜러 스튜디오</h4>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="features-grid">
+            <div class="card">
+                <span class="card-icon">🃏</span>
+                <h3 class="card-title">대표적인 테이블 게임</h3>
+                <p class="card-text">블랙잭, 바카라, 룰렛까지 확률과 전략을 기반으로 지적 유희를 자극하는 엄선된 마인드 게임 라인업을 제공합니다.</p>
+            </div>
+            <div class="card">
+                <span class="card-icon">🤵</span>
+                <h3 class="card-title">최고의 톤앤매너</h3>
+                <p class="card-text">007 시리즈처럼 신사적이고 지적인 분위기를 유지하며, 전 연령층이 건전하게 관람하고 즐길 수 있는 프리미엄 환경을 구축합니다.</p>
+            </div>
+            <div class="card">
+                <span class="card-icon">✨</span>
+                <h3 class="card-title">비주얼 감성</h3>
+                <p class="card-text">라스베이거스의 화려한 밤거리를 재해석한 매혹적인 네온 그래픽과 감각적인 사운드로 압도적인 시각적 몰입감을 선사합니다.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-left">
+                <div class="footer-brand">PLAY <span>7</span></div>
+                <div class="copyright">© 2026 PLAY 7. All rights reserved.</div>
+            </div>
+            <div class="footer-right">
+                <div class="office-location">📍 본사 위치: <span>인천광역시 중구 영종해안남로 321, 2층</span></div>
+                <div class="footer-contact">Customer Support: info@play7.com | TEL: 02-1234-5678</div>
+            </div>
+        </div>
+        
+        <div style="max-width: 1100px; margin: 2rem auto 0 auto; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.05); text-align: justify; font-size: 0.75rem; color: #6b7280; line-height: 1.5; word-break: keep-all;">
+            * 본 웹사이트는 디지털 에셋 제작 프로젝트 및 시스템 시뮬레이션을 위한 가상의 체험형 포털입니다. 시스템 내에서 사용되는 모든 포인트, 칩 및 재화는 가상의 데이터이며 실제 현금으로의 환전이나 거래가 절대 불가능합니다. 
+            <br><br>
+            * 대한민국 형법 제246조(도박, 상습도박) 및 사행행위 등 규제 및 처벌특례법에 의거하여 영리를 목적으로 불법 사행성 게임물을 운영하거나 참여하는 행위는 엄격히 금지되어 있습니다. 과도한 게임 몰입은 일상생활에 지장을 줄 수 있으므로 주의하시기 바라며, 도박 문제로 어려움을 겪고 계신 경우 사행산업통합감독위원회 도박문제분쟁조정위원회 또는 한국도박문제예방치유원(국번없이 1336)을 통해 24시간 전문적인 상담과 도움을 받으실 수 있습니다.
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            /* ==========================================================================
+               1. 빌보드 배너 슬라이더
+               ========================================================================== */
+            const wrapper = document.getElementById('bannerWrapper');
+            let currentIdx = 0;
+            const totalSlides = 4;
+
+            setInterval(() => {
+                currentIdx = (currentIdx + 1) % totalSlides;
+                wrapper.style.transform = `translateX(-${currentIdx * 25}%)`;
+            }, 7000);
+
+            /* ==========================================================================
+               2. 4:8 (총 12분할) 비율 동기화 룰렛 물리 엔진
+               ========================================================================== */
+            const wheel = document.getElementById('rouletteWheel');
+            const spinBtn = document.getElementById('spinBtn');
+            const resultBox = document.getElementById('rouletteResult');
+            let isSpinning = false;
+            let currentRotation = 0;
+
+            // 12분할 구조 맵핑 배열 (시계 방향 순서대로 각 인덱스당 정확히 30도씩 담당)
+            // 상단 바늘 조준선(12시 방향) 위치 판정을 위한 물리 좌표 데이터 세팅
+            const rewards = [
+                { text: "아쉽습니다! 다음 기회에.. 🛑 (꽝)", isWin: false, color: "#ffffff" },       // 0~30deg
+                { text: "축하합니다! PINK 잭팟 당첨! 가상 700,000P 획득 💗", isWin: true, color: "#FF2A85" }, // 30~60deg
+                { text: "아쉽습니다! 다음 기회에.. 🛑 (꽝)", isWin: false, color: "#ffffff" },       // 60~90deg
+                { text: "아쉽습니다! 다음 기회에.. 🛑 (꽝)", isWin: false, color: "#ffffff" },       // 90~120deg
+                { text: "축하합니다! GREEN 럭키 당첨! 가상 200,000P 획득 🟢", isWin: true, color: "#39FF14" }, // 120~150deg
+                { text: "아쉽습니다! 다음 기회에.. 🛑 (꽝)", isWin: false, color: "#ffffff" },       // 150~180deg
+                { text: "아쉽습니다! 다음 기회에.. 🛑 (꽝)", isWin: false, color: "#ffffff" },       // 180~210deg
+                { text: "축하합니다! PINK 잭팟 당첨! 가상 700,000P 획득 💗", isWin: true, color: "#FF2A85" }, // 210~240deg
+                { text: "아쉽습니다! 다음 기회에.. 🛑 (꽝)", isWin: false, color: "#ffffff" },       // 240~270deg
+                { text: "아쉽습니다! 다음 기회에.. 🛑 (꽝)", isWin: false, color: "#ffffff" },       // 270~300deg
+                { text: "축하합니다! GREEN 럭키 당첨! 가상 200,000P 획득 🟢", isWin: true, color: "#39FF14" }, // 300~330deg
+                { text: "아쉽습니다! 다음 기회에.. 🛑 (꽝)", isWin: false, color: "#ffffff" }        // 330~360deg
+            ];
+
+            spinBtn.addEventListener('click', () => {
+                if (isSpinning) return; 
+                isSpinning = true;
+
+                resultBox.style.opacity = '0.4';
+                resultBox.style.color = 'var(--text-muted)';
+                resultBox.innerText = "휠이 회전 중입니다! 행운을 빕니다... ✨";
+
+                // 랜덤 회전값 산출 및 최소 6바퀴 이상의 회전 속도 가속도 연출
+                const randomDegree = Math.floor(Math.random() * 360);
+                const totalTargetRotation = currentRotation + 2160 + randomDegree;
+                
+                wheel.style.transition = "transform 4.5s cubic-bezier(0.1, 0.8, 0.2, 1)";
+                wheel.style.transform = `rotate(${totalTargetRotation}deg)`;
+
+                currentRotation = totalTargetRotation;
+
+                setTimeout(() => {
+                    // 회전 정지 후 12시 방향 바늘이 닿은 구역의 인덱스 수학적 역산
+                    const normalizedDegrees = (360 - (currentRotation % 360)) % 360;
+                    const sectionIndex = Math.floor(normalizedDegrees / 30); // 30도 단위 인덱싱
+                    const finalReward = rewards[sectionIndex];
+
+                    // 결과 데이터 텍스트 출력 및 네온 글로우 효과 매칭
+                    resultBox.innerText = finalReward.text;
+                    resultBox.style.color = finalReward.color;
+                    
+                    if(finalReward.isWin) {
+                        resultBox.style.textShadow = finalReward.color === "#39FF14" ? "var(--neon-glow-green)" : "var(--neon-glow-pink)";
+                    } else {
+                        resultBox.style.textShadow = "none";
+                    }
+                    resultBox.style.opacity = '1';
+                    
+                    isSpinning = false;
+                }, 4500);
+            });
+
+            /* ==========================================================================
+               3. 공통 안내 시스템
+               ========================================================================== */
+            const ctaButton = document.getElementById('ctaButton');
+            const loginBtn = document.getElementById('loginBtn');
+            const signUpBtn = document.getElementById('signUpBtn');
+            const logo = document.getElementById('logo');
+
+            const welcomeAlert = (type) => {
+                alert(`[PLAY 7] 가상의 체험 포털입니다. ${type} 기능은 가이드 데모 모드로 제공됩니다.`);
+            };
+
+            ctaButton.addEventListener('click', () => welcomeAlert('참여하기'));
+            loginBtn.addEventListener('click', () => welcomeAlert('로그인(LOG IN)'));
+            signUpBtn.addEventListener('click', () => welcomeAlert('회원가입(SIGN UP)'));
+            logo.addEventListener('click', () => window.scrollTo({top: 0, behavior: 'smooth'}));
+        });
+    </script>
+</body>
+</html>
